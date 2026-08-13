@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vMix Switcher - Dynamic Media & Title Editor</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --panel-color: #2d2d2d;
+            --btn-dark: #3c3c3c;
+            --btn-pgm: #dc2626;
+            --btn-pvw: #16a34a;
+            --btn-trans: #f59e0b;
+            --btn-stinger: #8b5cf6;
+            --btn-ovl: #7c3aed;
+            --btn-rec: #ef4444;
+            --btn-stream: #3b82f6;
+            --text-color: #ffffff;
+            --border-color: #444;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h2 { margin-bottom: 5px; color: #fff; }
+
+        .connection-panel {
+            background-color: var(--panel-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .connection-panel input {
+            background: #111;
+            border: 1px solid #555;
+            color: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .connection-panel button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .indicator {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: #ef4444;
+            display: inline-block;
+            box-shadow: 0 0 8px #ef4444;
+        }
+        .indicator.connected {
+            background-color: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .switcher-container {
+            background-color: var(--panel-color);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 1250px;
+            width: 100%;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 5px;
+        }
+
+        .row-label {
+            width: 90px;
+            font-weight: bold;
+            font-size: 13px;
+            text-transform: uppercase;
+            color: #aaa;
+        }
+
+        .buttons-wrapper {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            width: 58px;
+            height: 45px;
+            background-color: var(--btn-dark);
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: transform 0.05s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.1);
+        }
+
+        .btn:hover { background-color: #4c4c4c; border-color: #666; }
+        .btn:active { transform: scale(0.95); }
+
+        .btn-input-pgm.active {
+            background-color: var(--btn-pgm);
+            border-color: #fecaca;
+            box-shadow: 0 0 10px var(--btn-pgm);
+        }
+
+        .btn-input-pvw.active {
+            background-color: var(--btn-pvw);
+            border-color: #bbf7d0;
+            box-shadow: 0 0 10px var(--btn-pvw);
+        }
+
+        .title-editor-section, .media-player-section, .overlay-section {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .title-selector-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .title-selector-bar select {
+            background: #111;
+            color: #38bdf8;
+            border: 1px solid #555;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .title-card, .media-card {
+            background: #222;
+            border: 1px solid #444;
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .title-fields-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 8px;
+            align-items: center;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .field-group label {
+            font-size: 10px;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+
+        .field-group input {
+            background: #111;
+            border: 1px solid #555;
+            color: #fff;
+            padding: 6px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+
+        .card-footer-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-update-title {
+            background: #16a34a;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-update-title:hover { background: #15803d; }
+
+        .media-info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .media-time-display {
+            font-family: monospace;
+            background: #111;
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            color: #38bdf8;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .media-controls-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-media {
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid #555;
+            cursor: pointer;
+            background: #333;
+            color: #fff;
+        }
+        .btn-media:hover { background: #444; }
+        .btn-media.active-loop { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+        .playlist-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1a1a1a;
+            padding: 7px 10px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .playlist-item-row:hover { background: #252525; }
+        .playlist-item-row.playing {
+            background: rgba(22, 163, 74, 0.25) !important;
+            border-color: #22c55e !important;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+        }
+
+        .playing-badge {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            background: #16a34a;
+            color: #fff;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 3px;
+            text-transform: uppercase;
+        }
+        .playlist-item-row.playing .playing-badge { display: flex; }
+
+        .overlay-grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 900px) { .overlay-grid-container { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 500px) { .overlay-grid-container { grid-template-columns: 1fr; } }
+
+        .overlay-box {
+            background: #222;
+            border: 1px solid #444;
+            padding: 10px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .overlay-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .overlay-box-header span {
+            font-weight: bold;
+            font-size: 12px;
+            color: #c084fc;
+            text-transform: uppercase;
+        }
+
+        .overlay-status-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: #333;
+            color: #aaa;
+            font-weight: bold;
+        }
+        .overlay-status-badge.active {
+            background: var(--btn-ovl);
+            color: #fff;
+            box-shadow: 0 0 6px var(--btn-ovl);
+        }
+
+        .overlay-box select {
+            background: #111;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .overlay-action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-ovl-action {
+            flex: 1;
+            padding: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid #555;
+            cursor: pointer;
+            background: #333;
+            color: #fff;
+        }
+        .btn-ovl-action:hover { background: #444; }
+        .btn-ovl-action.btn-ovl-on { background: #16a34a; border-color: #22c55e; }
+        .btn-ovl-action.btn-ovl-off { background: #dc2626; border-color: #ef4444; }
+
+        .extra-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 5px;
+        }
+        @media (max-width: 800px) { .extra-controls { grid-template-columns: 1fr; } }
+
+        .control-group-box {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .control-group-box span { font-size: 13px; font-weight: bold; color: #ddd; }
+
+        .btn-action {
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid #555;
+            cursor: pointer;
+            background-color: var(--btn-dark);
+            color: #fff;
+            text-transform: uppercase;
+        }
+        .btn-action:hover { background-color: #555; }
+        .btn-action.recording { background-color: var(--btn-rec) !important; border-color: #fca5a5 !important; box-shadow: 0 0 8px var(--btn-rec); }
+        .btn-action.streaming { background-color: var(--btn-stream) !important; border-color: #93c5fd !important; box-shadow: 0 0 8px var(--btn-stream); }
+
+        .transition-section {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+            flex-wrap: wrap;
+        }
+        .btn-transisi {
+            background-color: var(--btn-dark);
+            width: 90px;
+            height: 45px;
+            text-transform: uppercase;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn-cut { color: #fff; border: 1px solid #777; }
+        .btn-auto { color: var(--btn-trans); border: 1px solid var(--btn-trans); }
+        .btn-ftb { color: #ef4444; border: 1px solid #ef4444; }
+        .btn-stinger { color: #c084fc; border: 1px solid var(--btn-stinger); }
+    </style>
+</head>
+<body>
+
+    <h2>vMix Switcher</h2>
+
+    <div class="connection-panel">
+        <label>vMix URL / IP:</label>
+        <input type="text" id="vmixUrlInput" value="http://127.0.0.1:8088" style="width: 200px;">
+        <button type="button" onclick="testConnection()">Connect</button>
+        <div style="display: flex; align-items: center; gap: 8px; margin-left: 10px;">
+            <div id="statusIndicator" class="indicator"></div>
+            <span id="statusText" style="font-size: 13px; color: #aaa;">Disconnected</span>
+        </div>
+    </div>
+
+    <div class="switcher-container">
+        
+        <!-- DYNAMIC MEDIA / VIDEO PLAYER SECTION -->
+        <div class="media-player-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <span class="row-label" style="width: auto;">Media Player / Playlist</span>
+                <span style="font-size: 11px; color: #888;">Kontrol Video, Foto, Audio & klik item list untuk Play dinamis</span>
+            </div>
+            
+            <div class="title-selector-bar">
+                <select id="mediaInputSelect" onchange="onMediaSelectionChanged()">
+                    <option value="">-- Hubungkan ke vMix untuk mendeteksi Media/Photos/Video --</option>
+                </select>
+            </div>
+
+            <div id="mediaPlayerCardContainer">
+                <div style="color: #777; font-size: 12px; text-align: center; padding: 10px;">Pilih input media atau video list di atas.</div>
+            </div>
+        </div>
+
+        <!-- TITLE EDITOR SECTION -->
+        <div class="title-editor-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <span class="row-label" style="width: auto;">Auto Title Editor</span>
+                <span style="font-size: 11px; color: #888;">Pilih input title dari dropdown di bawah</span>
+            </div>
+            
+            <div class="title-selector-bar">
+                <select id="titleInputSelect" onchange="onTitleSelectionChanged()">
+                    <option value="">-- Hubungkan ke vMix untuk mendeteksi Title --</option>
+                </select>
+            </div>
+
+            <div id="titleEditorCardContainer">
+                <div style="color: #777; font-size: 12px; text-align: center; padding: 10px;">Pilih salah satu input Title/LowerThird di atas.</div>
+            </div>
+        </div>
+
+        <!-- PROGRAM ROW (1-16) -->
+        <div class="control-row">
+            <span class="row-label">PROGRAM</span>
+            <div class="buttons-wrapper" id="pgmContainer"></div>
+        </div>
+
+        <!-- PREVIEW ROW (1-16) -->
+        <div class="control-row">
+            <span class="row-label">PREVIEW</span>
+            <div class="buttons-wrapper" id="pvwContainer"></div>
+        </div>
+
+        <!-- DYNAMIC OVERLAY SECTION (1-4) -->
+        <div class="overlay-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <span class="row-label" style="width: auto;">Dynamic Overlays</span>
+                <span style="font-size: 11px; color: #888;">Pilih input yang ingin di-overlay ke Channel 1 - 4</span>
+            </div>
+            
+            <div class="overlay-grid-container" id="overlayGridContainer"></div>
+        </div>
+
+        <!-- TOMBOL RECORD, MULTICORDER & STREAMING 1-4 -->
+        <div class="extra-controls">
+            <div class="control-group-box">
+                <span>RECORD</span>
+                <button type="button" class="btn-action" id="btnRecord" onclick="toggleFunction(event, 'StartStopRecording')">REC</button>
+            </div>
+            <div class="control-group-box">
+                <span>MULTICORDER</span>
+                <button type="button" class="btn-action" id="btnMultiCorder" onclick="toggleFunction(event, 'StartStopMultiCorder')">MULTI</button>
+            </div>
+            <div class="control-group-box">
+                <span>STREAM 1</span>
+                <button type="button" class="btn-action" id="btnStream1" onclick="toggleStream(event, 1)">STR 1</button>
+            </div>
+            <div class="control-group-box">
+                <span>STREAM 2</span>
+                <button type="button" class="btn-action" id="btnStream2" onclick="toggleStream(event, 2)">STR 2</button>
+            </div>
+            <div class="control-group-box">
+                <span>STREAM 3</span>
+                <button type="button" class="btn-action" id="btnStream3" onclick="toggleStream(event, 3)">STR 3</button>
+            </div>
+            <div class="control-group-box">
+                <span>STREAM 4</span>
+                <button type="button" class="btn-action" id="btnStream4" onclick="toggleStream(event, 4)">STR 4</button>
+            </div>
+        </div>
+
+        <!-- TRANSISI & STINGER -->
+        <div class="transition-section">
+            <button type="button" class="btn btn-transisi btn-stinger" onclick="sendStinger(event, 1)">STINGER 1</button>
+            <button type="button" class="btn btn-transisi btn-stinger" onclick="sendStinger(event, 2)">STINGER 2</button>
+            <button type="button" class="btn btn-transisi btn-ftb" onclick="sendCommand(event, 'FTB')">FTB</button>
+            <button type="button" class="btn btn-transisi btn-cut" onclick="sendCommand(event, 'Cut')">CUT</button>
+            <button type="button" class="btn btn-transisi btn-auto" onclick="sendCommand(event, 'Fade')">AUTO</button>
+        </div>
+
+    </div>
+
+    <script>
+        let currentProgram = 1;
+        let currentPreview = 2;
+        let statusInterval = null;
+        let cachedTitleInputs = [];
+        let cachedMediaInputs = [];
+        let cachedAllInputs = [];
+        let selectedTitleInputNumber = null;
+        let selectedMediaInputNumber = null;
+
+        function initUI() {
+            const pgmDiv = document.getElementById('pgmContainer');
+            const pvwDiv = document.getElementById('pvwContainer');
+
+            pgmDiv.innerHTML = "";
+            pvwDiv.innerHTML = "";
+
+            for (let i = 1; i <= 16; i++) {
+                pgmDiv.innerHTML += `<button type="button" class="btn btn-input-pgm" onclick="setProgram(event, ${i})" id="pgm-${i}">${i}</button>`;
+                pvwDiv.innerHTML += `<button type="button" class="btn btn-input-pvw" onclick="setPreview(event, ${i})" id="pvw-${i}">${i}</button>`;
+            }
+
+            renderOverlayBoxes();
+        }
+        initUI();
+
+        function renderOverlayBoxes() {
+            const container = document.getElementById('overlayGridContainer');
+            if (!container) return;
+
+            let optionsHtml = `<option value="">-- Pilih Input untuk Overlay --</option>`;
+            cachedAllInputs.forEach(inp => {
+                optionsHtml += `<option value="${inp.number}">Input ${inp.number}: ${escapeHtml(inp.title)}</option>`;
+            });
+
+            let html = "";
+            for (let ch = 1; ch <= 4; ch++) {
+                let selectElem = document.getElementById(`ovl-select-${ch}`);
+                let currentSelectedVal = selectElem ? selectElem.value : "";
+
+                html += `
+                    <div class="overlay-box">
+                        <div class="overlay-box-header">
+                            <span>Overlay ${ch}</span>
+                            <span class="overlay-status-badge" id="ovl-badge-${ch}">OFF</span>
+                        </div>
+                        <select id="ovl-select-${ch}">
+                            ${optionsHtml}
+                        </select>
+                        <div class="overlay-action-buttons">
+                            <button type="button" class="btn-ovl-action btn-ovl-on" onclick="triggerOverlayCommand(event, ${ch}, 'OverlayInput${ch}')">ON / TOGGLE</button>
+                            <button type="button" class="btn-ovl-action btn-ovl-off" onclick="triggerOverlayCommand(event, ${ch}, 'OverlayInput${ch}Off')">OFF</button>
+                        </div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+
+            for (let ch = 1; ch <= 4; ch++) {
+                let selectElem = document.getElementById(`ovl-select-${ch}`);
+                if (selectElem && currentSelectedVal) selectElem.value = currentSelectedVal;
+            }
+        }
+
+        function getBaseURL() {
+            let url = document.getElementById('vmixUrlInput').value.trim();
+            return url.replace(/\/$/, "");
+        }
+
+        function testConnection() {
+            const url = `${getBaseURL()}/api/`;
+            fetch(url)
+                .then(response => {
+                    if (response.ok) {
+                        setConnected(true);
+                        fetchVmixStatus();
+                        if (statusInterval) clearInterval(statusInterval);
+                        statusInterval = setInterval(fetchVmixStatus, 1500);
+                    } else {
+                        setConnected(false);
+                    }
+                })
+                .catch(() => {
+                    setConnected(false);
+                    alert('Gagal terhubung! Pastikan vMix menyala dan URL/IP benar.');
+                });
+        }
+
+        function setConnected(isConnected) {
+            const indicator = document.getElementById('statusIndicator');
+            const text = document.getElementById('statusText');
+            if (!indicator || !text) return;
+
+            if (isConnected) {
+                indicator.classList.add('connected');
+                text.innerText = "Connected";
+                text.style.color = "#22c55e";
+            } else {
+                indicator.classList.remove('connected');
+                text.innerText = "Disconnected";
+                text.style.color = "#ef4444";
+            }
+        }
+
+        function fetchVmixStatus() {
+            fetch(`${getBaseURL()}/api/`)
+                .then(response => response.text())
+                .then(data => {
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(data, "text/xml");
+                    
+                    const activePgm = xmlDoc.getElementsByTagName('active')[0];
+                    const activePvw = xmlDoc.getElementsByTagName('preview')[0];
+                    const recordingTag = xmlDoc.getElementsByTagName('recording')[0];
+                    const multiCorderTag = xmlDoc.getElementsByTagName('multiCorder')[0];
+
+                    if (activePgm) currentProgram = parseInt(activePgm.textContent);
+                    if (activePvw) currentPreview = parseInt(activePvw.textContent);
+
+                    updateButtonStates();
+
+                    const inputs = xmlDoc.getElementsByTagName('input');
+                    let titleInputsFound = [];
+                    let mediaInputsFound = [];
+                    let allInputsFound = [];
+
+                    for (let inp of inputs) {
+                        let type = inp.getAttribute('type');
+                        let number = inp.getAttribute('number');
+                        let title = inp.getAttribute('title');
+                        let key = inp.getAttribute('key');
+                        let duration = inp.getAttribute('duration') || "0";
+                        let position = inp.getAttribute('position') || "0";
+                        let loop = inp.getAttribute('loop');
+
+                        allInputsFound.push({ number, title, key, type });
+
+                        let listItems = [];
+                        let listTags = inp.getElementsByTagName('list');
+                        if (listTags.length > 0) {
+                            let items = listTags[0].getElementsByTagName('item');
+                            for (let idx = 0; idx < items.length; idx++) {
+                                let itemElem = items[idx];
+                                let itemFilename = itemElem.getAttribute('filename') || 
+                                                   itemElem.getAttribute('title') || 
+                                                   itemElem.getAttribute('name') || 
+                                                   itemElem.textContent.trim() || 
+                                                   `Item ${idx+1}`;
+
+                                if (itemFilename.includes('\\') || itemFilename.includes('/')) {
+                                    let parts = itemFilename.split(/[/\\]/);
+                                    itemFilename = parts[parts.length - 1];
+                                }
+                                            
+                                let isSelected = itemElem.getAttribute('selected') === 'True' || 
+                                               itemElem.getAttribute('selected') === 'true';
+
+                                listItems.push({
+                                    index: idx,
+                                    text: itemFilename,
+                                    selected: isSelected
+                                });
+                            }
+                        }
+
+                        let isMediaType = ['Video', 'VideoList', 'Audio', 'Image', 'Photos', 'Replay'].includes(type) || duration !== "0" || listItems.length > 0;
+                        if (isMediaType) {
+                            mediaInputsFound.push({
+                                number, title, key, type,
+                                duration: parseInt(duration),
+                                position: parseInt(position),
+                                loop: loop === 'True' || loop === 'true',
+                                listItems: listItems
+                            });
+                        }
+
+                        let isTitleType = ['Title', 'XAML', 'GT'].includes(type) || inp.getElementsByTagName('text').length > 0;
+                        if (isTitleType) {
+                            let textFields = [];
+                            let texts = inp.getElementsByTagName('text');
+                            for (let t of texts) {
+                                let fieldName = t.getAttribute('name');
+                                if (fieldName) {
+                                    textFields.push({ name: fieldName, value: t.textContent });
+                                }
+                            }
+                            if (textFields.length > 0) {
+                                titleInputsFound.push({ number, title, key, fields: textFields });
+                            }
+                        }
+                    }
+
+                    cachedAllInputs = allInputsFound;
+                    cachedTitleInputs = titleInputsFound;
+                    cachedMediaInputs = mediaInputsFound;
+
+                    let firstOvlSelect = document.getElementById('ovl-select-1');
+                    if (firstOvlSelect && firstOvlSelect.options.length <= 1 && cachedAllInputs.length > 0) {
+                        renderOverlayBoxes();
+                    }
+
+                    updateTitleSelectDropdown();
+                    renderSelectedTitleCard();
+
+                    updateMediaSelectDropdown();
+                    renderSelectedMediaCardLive();
+
+                    const btnRec = document.getElementById('btnRecord');
+                    if (btnRec && recordingTag) {
+                        if (recordingTag.textContent.toLowerCase() === 'true') {
+                            btnRec.classList.add('recording'); btnRec.innerText = "REC ON";
+                        } else {
+                            btnRec.classList.remove('recording'); btnRec.innerText = "REC";
+                        }
+                    }
+
+                    const btnMulti = document.getElementById('btnMultiCorder');
+                    if (btnMulti && multiCorderTag) {
+                        if (multiCorderTag.textContent.toLowerCase() === 'true') {
+                            btnMulti.classList.add('recording'); btnMulti.innerText = "MULTI ON";
+                        } else {
+                            btnMulti.classList.remove('recording'); btnMulti.innerText = "MULTI";
+                        }
+                    }
+
+                    const overlays = xmlDoc.getElementsByTagName('overlay');
+                    for (let ch = 1; ch <= 4; ch++) {
+                        let badgeElem = document.getElementById(`ovl-badge-${ch}`);
+                        let selectElem = document.getElementById(`ovl-select-${ch}`);
+                        let isOvlActive = false;
+                        let activeInputKeyOrName = "";
+
+                        if (overlays.length >= ch) {
+                            activeInputKeyOrName = overlays[ch - 1].textContent.trim();
+                            if (activeInputKeyOrName !== "") isOvlActive = true;
+                        }
+
+                        if (badgeElem) {
+                            if (isOvlActive) {
+                                badgeElem.classList.add('active'); badgeElem.innerText = "ACTIVE";
+                            } else {
+                                badgeElem.classList.remove('active'); badgeElem.innerText = "OFF";
+                            }
+                        }
+
+                        if (isOvlActive && selectElem && document.activeElement !== selectElem) {
+                            for (let inp of inputs) {
+                                let inpNumber = inp.getAttribute('number');
+                                let inpKey = inp.getAttribute('key');
+                                let inpTitle = inp.getAttribute('title');
+                                if (activeInputKeyOrName === inpKey || activeInputKeyOrName === inpTitle || activeInputKeyOrName == inpNumber) {
+                                    if (selectElem.value !== inpNumber) selectElem.value = inpNumber;
+                                }
+                            }
+                        }
+                    }
+                })
+                .catch(err => console.error("Gagal mengambil status vMix:", err));
+        }
+
+        function updateButtonStates() {
+            for (let i = 1; i <= 16; i++) {
+                let pgmBtn = document.getElementById(`pgm-${i}`);
+                let pvwBtn = document.getElementById(`pvw-${i}`);
+                
+                if (pgmBtn) {
+                    if (i === currentProgram) pgmBtn.classList.add('active');
+                    else pgmBtn.classList.remove('active');
+                }
+                if (pvwBtn) {
+                    if (i === currentPreview) pvwBtn.classList.add('active');
+                    else pvwBtn.classList.remove('active');
+                }
+            }
+        }
+
+        function setProgram(event, inputNum) {
+            sendCommand(event, 'ActiveInput', `input=${inputNum}`);
+        }
+
+        function setPreview(event, inputNum) {
+            sendCommand(event, 'PreviewInput', `input=${inputNum}`);
+        }
+
+        function sendCommand(event, funcName, extraParams = "") {
+            let url = `${getBaseURL()}/api/?Function=${funcName}`;
+            if (extraParams) url += `&${extraParams}`;
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) console.error(`Command ${funcName} failed.`);
+                    else fetchVmixStatus();
+                })
+                .catch(err => console.error('Network error:', err));
+        }
+
+        function toggleFunction(event, funcName) {
+            sendCommand(event, funcName);
+        }
+
+        function toggleStream(event, streamNum) {
+            sendCommand(event, `StartStopStreaming&Value=${streamNum}`);
+        }
+
+        function sendStinger(event, stingerNum) {
+            sendCommand(event, `Stinger${stingerNum}`);
+        }
+
+        function triggerOverlayCommand(event, channelNum, funcName) {
+            let selectElem = document.getElementById(`ovl-select-${channelNum}`);
+            if (!selectElem) return;
+            let val = selectElem.value;
+            if (!val) {
+                alert(`Pilih input terlebih dahulu untuk Overlay ${channelNum}`);
+                return;
+            }
+            sendCommand(event, funcName, `Input=${val}`);
+        }
+
+        function updateTitleSelectDropdown() {
+            let select = document.getElementById('titleInputSelect');
+            if (!select) return;
+
+            let currentVal = select.value;
+            let html = `<option value="">-- Pilih Input Title/LowerThird (${cachedTitleInputs.length} ditemukan) --</option>`;
+            
+            cachedTitleInputs.forEach(inp => {
+                html += `<option value="${inp.number}">Input ${inp.number}: ${escapeHtml(inp.title)}</option>`;
+            });
+
+            select.innerHTML = html;
+            if (currentVal && cachedTitleInputs.some(i => i.number == currentVal)) {
+                select.value = currentVal;
+            } else if (cachedTitleInputs.length > 0 && !selectedTitleInputNumber) {
+                selectedTitleInputNumber = cachedTitleInputs[0].number;
+                select.value = selectedTitleInputNumber;
+            }
+        }
+
+        function onTitleSelectionChanged() {
+            let select = document.getElementById('titleInputSelect');
+            if (!select) return;
+            selectedTitleInputNumber = select.value;
+            renderSelectedTitleCard();
+        }
+
+        function renderSelectedTitleCard() {
+            let container = document.getElementById('titleEditorCardContainer');
+            if (!container) return;
+
+            if (!selectedTitleInputNumber) {
+                container.innerHTML = `<div style="color: #777; font-size: 12px; text-align: center; padding: 10px;">Tidak ada Title input yang dipilih.</div>`;
+                return;
+            }
+
+            let inputObj = cachedTitleInputs.find(i => i.number == selectedTitleInputNumber);
+            if (!inputObj) {
+                container.innerHTML = `<div style="color: #777; font-size: 12px; text-align: center; padding: 10px;">Input Title tidak ditemukan dalam cache.</div>`;
+                return;
+            }
+
+            let fieldsHtml = "";
+            inputObj.fields.forEach((f, idx) => {
+                let fieldSafeId = `title-field-${inputObj.number}-${idx}`;
+                fieldsHtml += `
+                    <div class="field-group">
+                        <label>${escapeHtml(f.name)}</label>
+                        <input type="text" id="${fieldSafeId}" value="${escapeHtml(f.value)}" data-fieldname="${escapeHtml(f.name)}">
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="title-card">
+                    <div style="font-size: 12px; font-weight: bold; color: #38bdf8; margin-bottom: 4px;">
+                        Editing: Input ${inputObj.number} - ${escapeHtml(inputObj.title)}
+                    </div>
+                    <div class="title-fields-grid">
+                        ${fieldsHtml}
+                    </div>
+                    <div class="card-footer-buttons" style="margin-top: 8px;">
+                        <button type="button" class="btn-update-title" onclick="submitTitleUpdate(${inputObj.number})">UPDATE TITLE</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitTitleUpdate(inputNum) {
+            let inputObj = cachedTitleInputs.find(i => i.number == inputNum);
+            if (!inputObj) return;
+
+            inputObj.fields.forEach((f, idx) => {
+                let fieldElem = document.getElementById(`title-field-${inputNum}-${idx}`);
+                if (fieldElem) {
+                    let newVal = fieldElem.value;
+                    let encodedName = encodeURIComponent(f.name);
+                    let encodedVal = encodeURIComponent(newVal);
+                    let url = `${getBaseURL()}/api/?Function=SetText&Input=${inputNum}&SelectedName=${encodedName}&Value=${encodedVal}`;
+                    
+                    fetch(url).catch(err => console.error("Gagal update teks:", err));
+                }
+            });
+        }
+
+        function updateMediaSelectDropdown() {
+            let select = document.getElementById('mediaInputSelect');
+            if (!select) return;
+
+            let currentVal = select.value;
+            let html = `<option value="">-- Pilih Input Media/Video/Playlist (${cachedMediaInputs.length} ditemukan) --</option>`;
+            
+            cachedMediaInputs.forEach(inp => {
+                html += `<option value="${inp.number}">Input ${inp.number} [${inp.type}]: ${escapeHtml(inp.title)}</option>`;
+            });
+
+            select.innerHTML = html;
+            if (currentVal && cachedMediaInputs.some(i => i.number == currentVal)) {
+                select.value = currentVal;
+            } else if (cachedMediaInputs.length > 0 && !selectedMediaInputNumber) {
+                selectedMediaInputNumber = cachedMediaInputs[0].number;
+                select.value = selectedMediaInputNumber;
+            }
+        }
+
+        function onMediaSelectionChanged() {
+            let select = document.getElementById('mediaInputSelect');
+            if (!select) return;
+            selectedMediaInputNumber = select.value;
+            renderSelectedMediaCardLive();
+        }
+
+        function renderSelectedMediaCardLive() {
+            let container = document.getElementById('mediaPlayerCardContainer');
+            if (!container) return;
+
+            if (!selectedMediaInputNumber) {
+                container.innerHTML = `<div style="color: #777; font-size: 12px; text-align: center; padding: 10px;">Tidak ada Media input yang dipilih.</div>`;
+                return;
+            }
+
+            let inputObj = cachedMediaInputs.find(i => i.number == selectedMediaInputNumber);
+            if (!inputObj) {
+                container.innerHTML = `<div style="color: #777; font-size: 12px; text-align: center; padding: 10px;">Media input tidak ditemukan.</div>`;
+                return;
+            }
+
+            let formattedTime = formatMilliseconds(inputObj.position) + " / " + formatMilliseconds(inputObj.duration);
+            let loopClass = inputObj.loop ? "btn-media active-loop" : "btn-media";
+
+            let playlistHtml = "";
+            if (inputObj.listItems && inputObj.listItems.length > 0) {
+                let itemsRows = "";
+                inputObj.listItems.forEach(item => {
+                    let rowPlayingClass = item.selected ? "playlist-item-row playing" : "playlist-item-row";
+                    itemsRows += `
+                        <div class="${rowPlayingClass}" onclick="selectPlaylistItem(${inputObj.number}, ${item.index})">
+                            <div style="display: flex; align-items: center; gap: 8px; overflow: hidden;">
+                                <span style="font-size: 11px; color: #888; font-family: monospace;">#${item.index + 1}</span>
+                                <span style="font-size: 12px; color: #fff; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${escapeHtml(item.text)}</span>
+                            </div>
+                            <div class="playing-badge">PLAYING</div>
+                        </div>
+                    `;
+                });
+
+                playlistHtml = `
+                    <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">
+                        <div style="font-size: 11px; color: #aaa; font-weight: bold; text-transform: uppercase;">Playlist / Video List Items:</div>
+                        <div style="max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; background: #111; padding: 6px; border-radius: 4px; border: 1px solid #444;">
+                            ${itemsRows}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="media-card">
+                    <div class="media-info-row">
+                        <span style="font-size: 12px; font-weight: bold; color: #38bdf8;">
+                            Media: Input ${inputObj.number} - ${escapeHtml(inputObj.title)}
+                        </span>
+                        <div class="media-time-display">${formattedTime}</div>
+                    </div>
+
+                    <div class="media-controls-bar">
+                        <button type="button" class="btn-media" onclick="sendMediaAction(${inputObj.number}, 'Play')">&#9658; Play</button>
+                        <button type="button" class="btn-media" onclick="sendMediaAction(${inputObj.number}, 'Pause')">&#10074;&#10074; Pause</button>
+                        <button type="button" class="btn-media" onclick="sendMediaAction(${inputObj.number}, 'Restart')">&#8635; Restart</button>
+                        <button type="button" class="${loopClass}" onclick="sendMediaAction(${inputObj.number}, 'Loop')">&#8634; Loop</button>
+                    </div>
+
+                    ${playlistHtml}
+                </div>
+            `;
+        }
+
+        function sendMediaAction(inputNum, actionName) {
+            sendCommand(event, actionName, `Input=${inputNum}`);
+        }
+
+        function selectPlaylistItem(inputNum, itemIndex) {
+            let oneBasedIndex = itemIndex + 1;
+            sendCommand(event, 'SelectIndex', `Input=${inputNum}&Value=${oneBasedIndex}`);
+        }
+
+        function formatMilliseconds(ms) {
+            if (isNaN(ms) || ms <= 0) return "00:00";
+            let totalSeconds = Math.floor(ms / 1000);
+            let mins = Math.floor(totalSeconds / 60);
+            let secs = totalSeconds % 60;
+            return (mins < 10 ? "0" + mins : mins) + ":" + (secs < 10 ? "0" + secs : secs);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str.replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;")
+                      .replace(/"/g, "&quot;")
+                      .replace(/'/g, "&#039;");
+    }
+    </script>
+</body>
+</html>
